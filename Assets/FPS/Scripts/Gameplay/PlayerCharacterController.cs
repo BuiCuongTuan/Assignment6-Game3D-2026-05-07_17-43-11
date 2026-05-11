@@ -1,6 +1,7 @@
-﻿using Unity.FPS.Game;
+using Unity.FPS.Game;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 
 namespace Unity.FPS.Gameplay
 {
@@ -214,6 +215,9 @@ namespace Unity.FPS.Gameplay
             UpdateCharacterHeight(false);
 
             HandleCharacterMovement();
+
+            // Cheat input: gõ "health" để hồi full HP
+            HandleCheatInput();
         }
 
         void OnDie()
@@ -472,6 +476,48 @@ namespace Unity.FPS.Gameplay
 
             IsCrouching = crouched;
             return true;
+        }
+        // Cheat: gõ "health" để hồi máu
+        const string k_CheatCode = "health";
+        string m_CheatBuffer = "";
+        float m_CheatLastKeyTime;
+
+ // ═══════════════════════════════════
+        //  CHEAT: gõ "health" để hồi 100% HP
+        // ═══════════════════════════════════
+        void HandleCheatInput()
+        {
+            // Không làm gì nếu không có bàn phím
+            if (Keyboard.current == null) return;
+
+            // Reset buffer nếu quá 2 giây không nhấn phím
+            if (Time.time - m_CheatLastKeyTime > 2f)
+                m_CheatBuffer = "";
+
+            // Kiểm tra từng phím a-z được nhấn frame này
+            for (Key key = Key.A; key <= Key.Z; key++)
+            {
+                if (Keyboard.current[key].wasPressedThisFrame)
+                {
+                    char c = (char)('a' + (key - Key.A));
+                    m_CheatBuffer += c;
+                    m_CheatLastKeyTime = Time.time;
+
+                    // Giữ buffer không quá dài
+                    if (m_CheatBuffer.Length > k_CheatCode.Length)
+                        m_CheatBuffer = m_CheatBuffer.Substring(m_CheatBuffer.Length - k_CheatCode.Length);
+
+                    // Check xem buffer có khớp cheat code không
+                    if (m_CheatBuffer == k_CheatCode)
+                    {
+                        m_Health.Heal(m_Health.MaxHealth);
+                        m_CheatBuffer = "";
+                        Debug.Log("[Cheat] Gõ 'health' → Đã hồi 100% HP!");
+                    }
+
+                    break; // chỉ xử lý 1 phím mỗi frame
+                }
+            }
         }
     }
 }
